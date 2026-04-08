@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>HouseEdge</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #0a0a0a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #e5e7eb; }
+    .app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: #0a0a0a; padding-bottom: 90px; position: relative; }
+
+    /* HEADER */
+    .header { padding: 20px 16px 12px; }
+    .logo { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+    .logo-icon { width: 36px; height: 36px; background: #1a1500; border: 1.5px solid #f59e0b; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .logo-text { font-size: 18px; font-weight: 600; color: #f59e0b; letter-spacing: -0.3px; }
+    .welcome { font-size: 22px; font-weight: 600; color: #f1f1f1; letter-spacing: -0.5px; }
+    .welcome span { color: #f59e0b; }
+    .subtitle { font-size: 13px; color: #6b7280; margin-top: 3px; }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 16px; }
+    .stat-card { background: #111; border: 0.5px solid #1f1f1f; border-radius: 14px; padding: 14px 14px 12px; }
+    .stat-label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+    .stat-label svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .stat-value { font-size: 21px; font-weight: 600; letter-spacing: -0.5px; }
+    .stat-value.green { color: #10b981; }
+    .stat-value.red { color: #ef4444; }
+    .stat-value.gold { color: #f59e0b; }
+    .stat-value.white { color: #f1f1f1; }
+    .stat-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; margin-top: 6px; padding: 3px 8px; border-radius: 20px; font-weight: 500; }
+    .badge-green { background: rgba(16,185,129,0.12); color: #10b981; }
+    .badge-red { background: rgba(239,68,68,0.12); color: #ef4444; }
+    .badge-gold { background: rgba(245,158,11,0.12); color: #f59e0b; }
+    .badge-gray { background: rgba(107,114,128,0.15); color: #9ca3af; }
+
+    /* SECTIONS */
+    .section { padding: 0 16px; margin-top: 20px; }
+    .section-title { font-size: 12px; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .section-title::after { content: ''; flex: 1; height: 0.5px; background: #1f1f1f; }
+
+    /* CHART */
+    .chart-wrap { background: #111; border: 0.5px solid #1f1f1f; border-radius: 14px; padding: 16px; }
+    .chart-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+    .chart-title { font-size: 13px; font-weight: 500; color: #d1d5db; }
+    .chart-range { font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .chart-profit { font-size: 18px; font-weight: 600; color: #10b981; letter-spacing: -0.5px; }
+    .chart-canvas-wrap { position: relative; height: 160px; margin-top: 14px; }
+
+    /* TRANSACTIONS */
+    .tx-list { display: flex; flex-direction: column; gap: 8px; }
+    .tx-item { background: #111; border: 0.5px solid #1f1f1f; border-radius: 12px; padding: 13px 14px; display: flex; align-items: center; gap: 12px; }
+    .tx-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .tx-icon.win { background: rgba(16,185,129,0.1); }
+    .tx-icon.loss { background: rgba(239,68,68,0.1); }
+    .tx-icon svg { width: 16px; height: 16px; }
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-venue { font-size: 13px; font-weight: 500; color: #e5e7eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-date { font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .tx-right { text-align: right; flex-shrink: 0; }
+    .tx-amount { font-size: 14px; font-weight: 600; }
+    .tx-amount.win { color: #10b981; }
+    .tx-amount.loss { color: #ef4444; }
+    .tx-sub { font-size: 11px; color: #6b7280; margin-top: 2px; }
+
+    /* BOTTOM NAV */
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #0f0f0f; border-top: 0.5px solid #1f1f1f; display: flex; align-items: center; justify-content: space-around; padding: 10px 0 20px; z-index: 100; }
+    .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 0 24px; background: none; border: none; color: #4b5563; font-size: 10px; font-family: inherit; letter-spacing: 0.3px; transition: color 0.15s; }
+    .nav-btn.active { color: #f59e0b; }
+    .nav-btn svg { width: 20px; height: 20px; }
+    .nav-add-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .nav-add { background: #f59e0b; border-radius: 50%; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; transition: transform 0.15s, background 0.15s; }
+    .nav-add:active { transform: scale(0.93); background: #d97706; }
+    .nav-add svg { width: 22px; height: 22px; color: #0a0a0a; }
+    .nav-add-label { font-size: 10px; color: #4b5563; letter-spacing: 0.3px; }
+
+    /* MODAL */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: flex-end; justify-content: center; max-width: 430px; left: 50%; transform: translateX(-50%); }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #141414; border-radius: 20px 20px 0 0; border: 0.5px solid #222; width: 100%; padding: 20px 20px 36px; }
+    .modal-handle { width: 36px; height: 4px; background: #333; border-radius: 2px; margin: 0 auto 20px; }
+    .modal-title { font-size: 16px; font-weight: 600; color: #f1f1f1; margin-bottom: 18px; }
+    .form-group { margin-bottom: 14px; }
+    .form-label { font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+    .form-input { width: 100%; background: #1a1a1a; border: 0.5px solid #2a2a2a; border-radius: 10px; padding: 11px 14px; font-size: 14px; color: #e5e7eb; font-family: inherit; outline: none; transition: border-color 0.15s; }
+    .form-input:focus { border-color: #f59e0b; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-submit { width: 100%; background: #f59e0b; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 600; color: #0a0a0a; cursor: pointer; font-family: inherit; margin-top: 8px; transition: background 0.15s; }
+    .btn-submit:active { background: #d97706; }
+    .btn-cancel { width: 100%; background: transparent; border: 0.5px solid #2a2a2a; border-radius: 12px; padding: 12px; font-size: 14px; color: #6b7280; cursor: pointer; font-family: inherit; margin-top: 8px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+      <span class="logo-text">HouseEdge</span>
+    </div>
+    <div class="welcome">Welcome back, <span>emre</span></div>
+    <div class="subtitle">Track your casino performance and bankroll.</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        Total wins
+      </div>
+      <div class="stat-value green">£1,050</div>
+      <div class="stat-badge badge-green">↑ Kazanç</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>
+        Total losses
+      </div>
+      <div class="stat-value red">£245</div>
+      <div class="stat-badge badge-red">↓ Kayıp</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        Net profit
+      </div>
+      <div class="stat-value gold">+£805</div>
+      <div class="stat-badge badge-gold">Profitable</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Sessions
+      </div>
+      <div class="stat-value white">6</div>
+      <div class="stat-badge badge-gray">Bu ay</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Cumulative profit / loss</div>
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Kümülatif Kâr/Zarar</div>
+          <div class="chart-range">Mar 20 — Mar 25</div>
+        </div>
+        <div class="chart-profit">+£805</div>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="profitChart" role="img" aria-label="Kümülatif kâr grafiği Mar 20-25 arası">Cumulative profit: £0 → £805</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Recent transactions</div>
+    <div class="tx-list">
+
+      <div class="tx-item">
+        <div class="tx-icon win">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg>
+        </div>
+        <div class="tx-info">
+          <div class="tx-venue">Bayswater Grosvenor</div>
+          <div class="tx-date">Mar 22, 2026</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount win">+£850</div>
+          <div class="tx-sub">Spent £150</div>
+        </div>
+      </div>
+
+      <div class="tx-item">
+        <div class="tx-icon win">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg>
+        </div>
+        <div class="tx-info">
+          <div class="tx-venue">Grosvenor Rialto</div>
+          <div class="tx-date">Mar 23, 2026</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount win">+£450</div>
+          <div class="tx-sub">Spent £300</div>
+        </div>
+      </div>
+
+      <div class="tx-item">
+        <div class="tx-icon loss">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/></svg>
+        </div>
+        <div class="tx-info">
+          <div class="tx-venue">Empire Casino</div>
+          <div class="tx-date">Mar 23, 2026</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount loss">-£150</div>
+          <div class="tx-sub">Spent £150</div>
+        </div>
+      </div>
+
+      <div class="tx-item">
+        <div class="tx-icon loss">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/></svg>
+        </div>
+        <div class="tx-info">
+          <div class="tx-venue">Grosvenor</div>
+          <div class="tx-date">Mar 29, 2026</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount loss">-£150</div>
+          <div class="tx-sub">Spent £150</div>
+        </div>
+      </div>
+
+      <div class="tx-item">
+        <div class="tx-icon loss">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/></svg>
+        </div>
+        <div class="tx-info">
+          <div class="tx-venue">Victoria Grosvenor</div>
+          <div class="tx-date">Mar 29, 2026</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount loss">-£400</div>
+          <div class="tx-sub">Spent £400</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <div class="nav-add-wrap">
+    <button class="nav-add" onclick="document.getElementById('addModal').classList.add('open')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <span class="nav-add-label">Ekle</span>
+  </div>
+  <button class="nav-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    Profile
+  </button>
+</nav>
+
+<!-- ADD SESSION MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Yeni Seans Ekle</div>
+    <div class="form-group">
+      <label class="form-label">Casino Adı</label>
+      <input class="form-input" type="text" placeholder="örn. Grosvenor Rialto" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tarih</label>
+      <input class="form-input" type="date" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Harcanan (£)</label>
+        <input class="form-input" type="number" placeholder="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kazanılan (£)</label>
+        <input class="form-input" type="number" placeholder="0" />
+      </div>
+    </div>
+    <button class="btn-submit">Kaydet</button>
+    <button class="btn-cancel" onclick="document.getElementById('addModal').classList.remove('open')">İptal</button>
+  </div>
+</div>
+
+<script>
+  const ctx = document.getElementById('profitChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Mar 20','Mar 21','Mar 22','Mar 23','Mar 24','Mar 25'],
+      datasets: [{
+        label: 'Kümülatif Kâr',
+        data: [0, 250, 400, 320, 600, 805],
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,0.07)',
+        borderWidth: 2,
+        pointBackgroundColor: '#10b981',
+        pointBorderColor: '#0a0a0a',
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        tension: 0.4,
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a1a1a',
+          borderColor: '#2a2a2a',
+          borderWidth: 1,
+          titleColor: '#9ca3af',
+          bodyColor: '#10b981',
+          padding: 10,
+          callbacks: { label: c => ' £' + c.parsed.y }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#6b7280', font: { size: 10 }, autoSkip: false, maxRotation: 0 },
+          grid: { color: 'rgba(255,255,255,0.03)' },
+          border: { display: false }
+        },
+        y: {
+          ticks: { color: '#6b7280', font: { size: 10 }, callback: v => '£' + v },
+          grid: { color: 'rgba(255,255,255,0.03)' },
+          border: { display: false }
+        }
+      }
+    }
+  });
+
+  document.getElementById('addModal').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+</script>
+</body>
+</html>
