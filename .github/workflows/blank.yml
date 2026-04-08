@@ -1,0 +1,17 @@
+# Git'i başlat
+git init
+
+# Dosyayı sıraya ekle
+git add index.html
+
+# İlk yükleme notunu ekle
+git commit -m "İlk sürüm: CasinoEdge Dashboard"
+
+# GitHub ana dalını belirle
+git branch -M main
+
+# Bilgisayarını GitHub'a bağla (GitHub'ın sana verdiği linki yapıştır)
+git remote add origin https://github.com/KULLANICI_ADIN/casino-edge.git
+
+# Dosyayı gönder
+git push -u origin main
